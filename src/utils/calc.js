@@ -1,5 +1,13 @@
 import { AUCKLAND_MONTHS } from './climate'
 
+function avgActiveDelta(months, predicate, deltaFn) {
+  const active = months.filter(predicate);
+  const totalDays = active.reduce((a,m)=>a + (m.days||0), 0);
+  if (totalDays <= 0) return 0;
+  const totalDegDays = active.reduce((a,m)=>a + deltaFn(m)*(m.days||0), 0);
+  return totalDegDays / totalDays; // average degree delta per active day
+}
+
 const COOLING_W_PER_M2 = 70
 const HEATING_W_PER_M2 = 50
 
@@ -110,9 +118,13 @@ export function scenarioEnergy(loadkW, scenarios, cop=3.0, tariffPerKWh=0) {
 
 export function monthlySeasonalEnergy(totalCoolingKW, totalHeatingKW, scenarios, copCooling, copHeating, setCoolC, setHeatC, tariffPerKWh=0) {
   const months = AUCKLAND_MONTHS
+  const avgCDDperActiveDay = avgActiveDelta(months, m=> (m.avgC - setCoolC) > 0, m=> Math.max(0, m.avgC - setCoolC));
+  const avgHDDperActiveDay = avgActiveDelta(months, m=> (setHeatC - m.avgC) > 0, m=> Math.max(0, setHeatC - m.avgC));
   const results = months.map(m => {
-    const coolScale = Math.max(0, (m.avgC - setCoolC) / 6.0)
-    const heatScale = Math.max(0, (setHeatC - m.avgC) / 8.0)
+        const degDiffCool = Math.max(0, m.avgC - setCoolC)
+    const degDiffHeat = Math.max(0, setHeatC - m.avgC)
+    const coolScale = avgCDDperActiveDay>0 ? (degDiffCool/avgCDDperActiveDay) : 0
+    const heatScale = avgHDDperActiveDay>0 ? (degDiffHeat/avgHDDperActiveDay) : 0
     let cooling = []; let heating = []
     scenarios.forEach(s => {
       const hoursPerDay = hoursBetween(s.start, s.end)
@@ -125,6 +137,8 @@ export function monthlySeasonalEnergy(totalCoolingKW, totalHeatingKW, scenarios,
     const heatingTotalKWh = heating.reduce((a,b)=>a+b.kWh,0)
     return {
       month: m.name, avgC: m.avgC, days: m.days,
+      cddPerDay: degDiffCool, hddPerDay: degDiffHeat,
+      cddMonth: degDiffCool * m.days, hddMonth: degDiffHeat * m.days,
       cooling, heating, coolingTotalKWh, heatingTotalKWh,
       costCoolingNZD: coolingTotalKWh*(tariffPerKWh||0),
       costHeatingNZD: heatingTotalKWh*(tariffPerKWh||0)
@@ -132,7 +146,9 @@ export function monthlySeasonalEnergy(totalCoolingKW, totalHeatingKW, scenarios,
   })
   const annual = {
     coolingKWh: results.reduce((a,b)=>a+b.coolingTotalKWh,0),
-    heatingKWh: results.reduce((a,b)=>a+b.heatingTotalKWh,0)
+    heatingKWh: results.reduce((a,b)=>a+b.heatingTotalKWh,0),
+    cddMonth: results.reduce((a,b)=>a+(b.cddMonth||0),0),
+    hddMonth: results.reduce((a,b)=>a+(b.hddMonth||0),0)
   }
   annual.costCoolingNZD = annual.coolingKWh*(tariffPerKWh||0)
   annual.costHeatingNZD = annual.heatingKWh*(tariffPerKWh||0)
@@ -180,12 +196,16 @@ export function loadsByFloor(floors) {
   })
 }
 export function monthlySeasonalEnergyPerFloor(floors, scenarios, copCooling, copHeating, setCoolC, setHeatC, tariffPerKWh=0) {
+  const avgCDDperActiveDay = avgActiveDelta(AUCKLAND_MONTHS, m=> (m.avgC - setCoolC)>0, m=> Math.max(0, m.avgC - setCoolC));
+  const avgHDDperActiveDay = avgActiveDelta(AUCKLAND_MONTHS, m=> (setHeatC - m.avgC)>0, m=> Math.max(0, setHeatC - m.avgC));
   const hoursPerDay = scenarios.map(s=>hoursBetween(s.start,s.end)).reduce((a,b)=>a+b,0)
   return loadsByFloor(floors).map(fl=>{
     let cool=0, heat=0
     AUCKLAND_MONTHS.forEach(m=>{
-      const coolScale = Math.max(0, (m.avgC - setCoolC)/6.0)
-      const heatScale = Math.max(0, (setHeatC - m.avgC)/8.0)
+          const degDiffCool = Math.max(0, m.avgC - setCoolC)
+    const degDiffHeat = Math.max(0, setHeatC - m.avgC)
+    const coolScale = avgCDDperActiveDay>0 ? (degDiffCool/avgCDDperActiveDay) : 0
+    const heatScale = avgHDDperActiveDay>0 ? (degDiffHeat/avgHDDperActiveDay) : 0
       cool += (fl.coolingKW/Math.max(0.1,copCooling))*coolScale*hoursPerDay*m.days
       heat += (fl.heatingKW/Math.max(0.1,copHeating))*heatScale*hoursPerDay*m.days
     })

@@ -18,6 +18,14 @@ export default function SeasonalReport({ floors, floorsSummary, scenarios, cooli
 
   return (
     <div className="card">
+
+          {/* <div className="note" style={{fontSize: '0.9rem', lineHeight: 1.3, marginBottom: 8}}>
+            <strong>Formula:</strong> Monthly scaling uses <em>degree days</em> relative to your setpoints.
+            Cooling factor = (T̄<sub>month</sub> − T<sub>cool set</sub>)⁺ ÷ Avg[(T̄ − T<sub>cool set</sub>)⁺] over cooling-active days.
+            Heating factor = (T<sub>heat set</sub> − T̄<sub>month</sub>)⁺ ÷ Avg[(T<sub>heat set</sub> − T̄)⁺] over heating-active days.
+            Then: kWh = (kW ÷ COP) × hours/day × days × factor.
+          </div> */}
+
       <details open>
         <summary><h2>Seasonal Energy – Weather profile (monthly averages)</h2></summary>
 
@@ -28,6 +36,8 @@ export default function SeasonalReport({ floors, floorsSummary, scenarios, cooli
               <tr>
                 <th>Month</th>
                 <th>Avg °C</th>
+                <th>CDD (°C·day)</th>
+                <th>HDD (°C·day)</th>
                 <th>Cooling kWh</th>
                 <th>Heating kWh</th>
                 <th>NZ$ Cooling</th>
@@ -39,6 +49,8 @@ export default function SeasonalReport({ floors, floorsSummary, scenarios, cooli
                 <tr key={i}>
                   <td>{m.month}</td>
                   <td>{m.avgC.toFixed(1)}</td>
+                  <td>{(Math.max(0, m.avgC - coolC)).toFixed(1)}</td>
+                  <td>{(Math.max(0, heatC - m.avgC)).toFixed(1)}</td>
                   <td>{m.coolingTotalKWh.toFixed(1)}</td>
                   <td>{m.heatingTotalKWh.toFixed(1)}</td>
                   <td>{(m.costCoolingNZD||0).toFixed(2)}</td>
@@ -49,6 +61,8 @@ export default function SeasonalReport({ floors, floorsSummary, scenarios, cooli
             <tfoot>
               <tr>
                 <th>Totals</th>
+                <th>—</th>
+                <th>—</th>
                 <th>—</th>
                 <th>{data.annual.coolingKWh.toFixed(1)}</th>
                 <th>{data.annual.heatingKWh.toFixed(1)}</th>
@@ -62,6 +76,14 @@ export default function SeasonalReport({ floors, floorsSummary, scenarios, cooli
         {/* charts under table: stacked vertically */}
         <div style={{marginTop: 12}}>
           <div className="card">
+
+          {/* <div className="note" style={{fontSize: '0.9rem', lineHeight: 1.3, marginBottom: 8}}>
+            <strong>Formula:</strong> Monthly scaling uses <em>degree days</em> relative to your setpoints.
+            Cooling factor = (T̄<sub>month</sub> − T<sub>cool set</sub>)⁺ ÷ Avg[(T̄ − T<sub>cool set</sub>)⁺] over cooling-active days.
+            Heating factor = (T<sub>heat set</sub> − T̄<sub>month</sub>)⁺ ÷ Avg[(T<sub>heat set</sub> − T̄)⁺] over heating-active days.
+            Then: kWh = (kW ÷ COP) × hours/day × days × factor.
+          </div> */}
+
             <h3>Seasonal Heating & Cooling (kWh) — from table</h3>
             <div id="seasonal-bar" style={{width:'100%', height: 280}}>
               <ResponsiveContainer>
