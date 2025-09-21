@@ -58,7 +58,7 @@ export default function MonthlyFromDaily({ floors, floorsSummary, scenarios, coo
             <BarChart data={data.months.map(m=>({ month: m.month, Cooling: Number(m.coolingTotalKWh.toFixed(1)), Heating: Number(m.heatingTotalKWh.toFixed(1)) }))}>
               <XAxis dataKey="month" />
               <YAxis label={{ value:'kWh', angle:-90, position:'insideLeft' }} />
-              <Tooltip formatter={(v,name)=>[Number(v).toFixed(1)+' kWh', name]} />
+              <Tooltip formatter={(v,name)=>[Number(v).toFixed(1), name]} />
               <Legend />
               <Bar dataKey="Cooling" unit=" kWh" fill="#4da3ff" />
               <Bar dataKey="Heating" unit=" kWh" fill="#ff6b6b" />
