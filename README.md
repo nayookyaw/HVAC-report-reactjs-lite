@@ -19,3 +19,8 @@ http://localhost:5173
 ![A screenshot of the application](resultimages/dashboard7.png)
 ![A screenshot of the application](resultimages/dashboard8.png)
 
+# Formula
+
+![A screenshot of the application](resultimages/formula1.png)
+![A screenshot of the application](resultimages/formula2.png)
+
